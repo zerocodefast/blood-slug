@@ -1,0 +1,13 @@
+namespace slug
+
+test "joins words" {
+    assert slug("Hello, Blood World!") == "hello-blood-world"
+}
+
+test "ignores empty words" {
+    assert slug("  One   two  ") == "one-two"
+}
+
+test "gives nothing for symbols alone" {
+    assert slug("!?") == ""
+}
