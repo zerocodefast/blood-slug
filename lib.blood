@@ -16,3 +16,9 @@ pub fn slug(title: str) -> str {
     }
     std.text.from_utf8_lossy(out)
 }
+
+/// Turns the first line of a text file into the last part of a web address.
+pub fn slug_of_file(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let text = std.sys.Fs.read_text(path)?
+    slug(std.text.lines(text)[0])
+}

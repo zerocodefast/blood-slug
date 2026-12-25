@@ -1,0 +1,76 @@
+name: Scanner options
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Report only on a project with a high finding
+        id: report
+        uses: hashgraph-online/blood-scanner@1c2cf49e93c022f24d4ab134340bd31c2b298a0f # action-v0.4.0
+        with:
+          plugin_dir: sample
+      - name: A limit still fails it
+        id: limit
+        continue-on-error: true
+        uses: hashgraph-online/blood-scanner@1c2cf49e93c022f24d4ab134340bd31c2b298a0f # action-v0.4.0
+        with:
+          plugin_dir: sample
+          fail_on_severity: high
+          write_step_summary: false
+      - name: The same limits from a file
+        id: config
+        continue-on-error: true
+        uses: hashgraph-online/blood-scanner@1c2cf49e93c022f24d4ab134340bd31c2b298a0f # action-v0.4.0
+        with:
+          plugin_dir: sample
+          config: scan-limits.toml
+          write_step_summary: false
+      - name: Any finding fails in strict mode
+        id: strict
+        continue-on-error: true
+        uses: hashgraph-online/blood-scanner@1c2cf49e93c022f24d4ab134340bd31c2b298a0f # action-v0.4.0
+        with:
+          plugin_dir: sample
+          strict: true
+          write_step_summary: false
+      - name: Every other option
+        id: all
+        uses: hashgraph-online/blood-scanner@1c2cf49e93c022f24d4ab134340bd31c2b298a0f # action-v0.4.0
+        with:
+          plugin_dir: .
+          format: json
+          output: report.json
+          profile: default
+          baseline: accepted.toml
+          compare_with_base: true
+          pr_comment: true
+          listing_link: false
+          upload_sarif: true
+          sarif_file: findings.sarif
+      - name: Check the results
+        env:
+          REPORT: ${{ steps.report.outcome }} ${{ steps.report.outputs.result }} ${{ steps.report.outputs.score }} ${{ steps.report.outputs.grade }} ${{ steps.report.outputs.gate }} ${{ steps.report.outputs.findings }} ${{ steps.report.outputs.highest_severity }}
+          LIMIT: ${{ steps.limit.outcome }} ${{ steps.limit.outputs.result }}
+          CONFIG: ${{ steps.config.outcome }} ${{ steps.config.outputs.result }}
+          STRICT: ${{ steps.strict.outcome }} ${{ steps.strict.outputs.result }}
+          ALL: ${{ steps.all.outputs.report_path }} ${{ steps.all.outputs.score }}
+        run: |
+          printf '%s\n' "report $REPORT" "limit $LIMIT" "config $CONFIG" "strict $STRICT" "all $ALL"
+          jq -c '{score: .score, keys: keys}' report.json
+          ls -l findings.sarif
+          case "$REPORT" in "success passed 69 D review "*) ;; *) exit 1 ;; esac
+          test "$LIMIT" = "failure failed"
+          test "$CONFIG" = "failure failed"
+          test "$STRICT" = "failure failed"

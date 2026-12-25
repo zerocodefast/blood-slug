@@ -1,0 +1,6 @@
+[[suppress]]
+rule = "WRITE_ALL_PERMISSIONS"
+path = "sample/.github/workflows/manual.yml"
+reason = "The sample shows what the scanner reports"
+owner = "internet-dot"
+expires = "2027-01-31"
